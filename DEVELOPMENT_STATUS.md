@@ -35,12 +35,12 @@ here conflicts with the README, this file wins.
 | Two-device comparison gallery | Done | More photos left, independent panels, bulk selection (all/photos/videos/both), click vs double-click, per-direction transfer preflight. Frontend tests for ordering, click behaviour and device-keyed selection. |
 | Transfers / History / Settings UI | Done | Progress, speed, ETA, pause/resume/cancel, history, cache and staging controls. |
 | English + Spanish | Done | All new strings in both languages. Spanish should get a native review before 1.0. |
-| CI workflow | Prepared | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build). Not executed on GitHub yet because the repository is not published. |
-| Release workflow | Prepared | `.github/workflows/release.yml` builds the NSIS installer, writes a SHA-256 file and publishes a GitHub release. Not executed on GitHub yet. |
-| Installer | Done (local) | NSIS per-user installer built; silent install, launch with reduced `PATH`, fresh database and uninstall verified on this Windows 11 machine. A clean-VM test is still pending. |
+| CI workflow | Done | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build) passes on GitHub for `main`. |
+| Release workflow | Done | `.github/workflows/release.yml` ran successfully for `v0.1.0`: tests, release build, NSIS installer, portable executable, SHA-256 files and GitHub Release with notes. |
+| Installer | Done (local + published) | NSIS per-user installer built locally and rebuilt by GitHub Actions; the published asset was downloaded and tested again (silent install, launch with reduced `PATH`, fresh database, uninstall). A clean-VM test is still pending. |
 | Physical Android verification | **Pending** | Requires a real phone. Checklist in `tests/physical-checklist.md`. |
 | Physical iPhone verification | **Pending** | Requires Apple Mobile Device Service, libimobiledevice and a phone. |
-| Public GitHub publication | **Pending** | No `gh` session or token in this environment. See “Publishing”. |
+| Public GitHub publication | Done | Public repository and release at <https://github.com/DMorenoH0/PhotoBridge/releases/tag/v0.1.0>. |
 | Code signing | Pending | Installer is unsigned unless a certificate is configured. Verify SHA-256. |
 
 ## Checks run in this environment
@@ -53,7 +53,7 @@ here conflicts with the README, this file wins.
 | `cargo test` | 40 Rust tests pass |
 | `npm test` | 11 frontend tests pass (3 files) |
 | `npm run build` | Pass (`tsc --noEmit` + Vite) |
-| `npm run tauri build` | Pass: NSIS installer produced (2,535,422 bytes) |
+| `npm run tauri build` | Pass: NSIS installer produced (2,535,454 bytes locally) |
 | Smoke test | Release `PhotoBridge.exe` launched, stayed running, created the SQLite database and log with no startup errors (window not visually inspected) |
 
 Environment used: Windows 11, Rust 1.100.1 (MSVC), Visual Studio 2022 Build
@@ -83,6 +83,23 @@ installed.
 - No duplicated device abstractions: the UI consumes `commands.rs` and the
   registry; backends are the only code that talks to WPD/AFC/disk.
 
+## Published release v0.1.0
+
+<https://github.com/DMorenoH0/PhotoBridge/releases/tag/v0.1.0> (public, not a
+draft or prerelease) was built by GitHub Actions at commit
+`3c63e7cc161e1acc8729fcef3c9e7146205bf271` and contains:
+
+| Asset | Bytes | SHA-256 |
+| --- | --- | --- |
+| `PhotoBridge_0.1.0_x64-setup.exe` | 2,528,046 | `a3e3b002473632918291a3187ab5c0efe18eb616efe0030513c36d92ac24cd32` |
+| `PhotoBridge.exe` | 6,505,472 | `40863b5958d8afbd2fe6745b9798070a0c405861bdd54fd68de3980a024114a1` |
+| `PhotoBridge_0.1.0_x64-setup.exe.sha256` | 99 | checksum of the installer |
+| `PhotoBridge.exe.sha256` | 83 | checksum of the portable executable |
+
+The assets were downloaded again without a GitHub session; both computed
+SHA-256 values matched the attached `.sha256` files, and the downloaded
+installer was installed, launched and uninstalled successfully (details below).
+
 ## Local build artifacts
 
 The release build produces:
@@ -99,9 +116,8 @@ Local SHA-256 values (built on 2026-12-11, before the tagged CI build):
 8ff67a4eed180fedde7f8d27d091fc99f6363b49c44d537ae0fee16f6b7bf458  PhotoBridge_0.1.0_x64-setup.exe
 ```
 
-The release workflow rebuilds these files on GitHub and publishes its own
-`.sha256` files; always use the checksums attached to the GitHub Release for
-the official download.
+The release workflow rebuilds these files on GitHub; always use the checksums
+attached to the GitHub Release for the official download.
 
 The executable carries version metadata (`ProductName=PhotoBridge`,
 `FileVersion=0.1.0`, `CompanyName=PhotoBridge contributors`). The executables
@@ -111,10 +127,12 @@ are **unsigned**; Windows SmartScreen may warn about unknown reputation.
 
 Performed on 2026-12-11 on the development machine (Windows 11, x64). This is
 **not** a clean virtual machine, so it does not prove installation on every
-Windows configuration:
+Windows configuration. The checks were repeated with the installer downloaded
+from the public GitHub Release, not only with the local build:
 
 | Check | Result |
 | --- | --- |
+| Tested artifacts | Locally built installer and the public `v0.1.0` Release asset |
 | Silent per-user install (`/S`) | Exit code 0; installed to `%LOCALAPPDATA%\PhotoBridge` |
 | Installed file name | `PhotoBridge.exe` (version 0.1.0) |
 | Uninstall registry entry | `PhotoBridge`, publisher `PhotoBridge contributors`, version 0.1.0 |
@@ -177,5 +195,5 @@ recovery steps. No binaries are committed to the repository.
 2. Native review of the Spanish translation.
 3. Validate large AFC reads and WPD write/delete on several vendors.
 4. Add code signing for the installer if a certificate becomes available.
-5. Verify the published release downloads from a signed-out browser session.
-6. Test the installer in a clean Windows 11 virtual machine.
+5. Test the installer in a clean Windows 11 virtual machine.
+6. Add real application screenshots to the README when they are available.
