@@ -1,9 +1,9 @@
 /**
  * Ordering rules for the two-device comparison gallery.
  *
- * The device with the larger library is always displayed on the left. "Larger"
- * means the total number of photos + videos; the photo count breaks ties so the
- * order is stable and deterministic.
+ * The device with more photos is always displayed on the left. Videos only
+ * break ties, so a phone with 10 photos stays left of a phone with 9 photos
+ * and 500 videos.
  */
 export interface LibraryCounts {
   photos: number;
@@ -12,9 +12,7 @@ export interface LibraryCounts {
 
 export function libraryWeight(counts: LibraryCounts | null | undefined): number {
   if (!counts) return 0;
-  const photos = Math.max(0, counts.photos);
-  const videos = Math.max(0, counts.videos);
-  return (photos + videos) * 1_000_000 + photos;
+  return Math.max(0, counts.photos) * 1_000_000 + Math.max(0, counts.videos);
 }
 
 /** True when the right device should be swapped to the left position. */

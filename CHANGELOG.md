@@ -4,7 +4,7 @@ All notable changes to PhotoBridge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-11
 
 ### Added
 
@@ -27,7 +27,7 @@ All notable changes to PhotoBridge are documented here. The format follows
 - Gallery: virtualized thumbnail grid, filters by device/type/year/search,
   fullscreen viewer with metadata, GPS map link, video playback and preview
   caching.
-- Two-device comparison gallery: larger library on the left, independent
+- Two-device comparison gallery: more photos on the left (videos tie-break), independent
   virtualized panels, chronological order, whole-library bulk selection
   (all/photos/videos/per device/both), single-click preview, double-click
   selection and left-to-right / right-to-left transfer with a preflight plan.

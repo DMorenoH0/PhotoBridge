@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 Version: 0.1.0 (unreleased)
 
 This file is the honest, current state of the project. It separates what is
@@ -32,7 +32,7 @@ here conflicts with the README, this file wins.
 | Transfer engine | Done (folders) / Experimental (devices) | Plan, conflicts, staging, BLAKE3, read-back, retries, pause/resume/cancel, crash recovery. Folder path fully tested; WPD/AFC path not hardware-tested. |
 | Duplicate + conflict policies | Done | Skip, keep both, replace with explicit confirmation; hash-aware duplicate detection. |
 | Gallery + viewer | Done | Virtualized grid, filters, previews, video playback, metadata, GPS link. |
-| Two-device comparison gallery | Done | Larger library left, independent panels, bulk selection (all/photos/videos/both), click vs double-click, per-direction transfer preflight. Frontend tests for ordering, click behaviour and device-keyed selection. |
+| Two-device comparison gallery | Done | More photos left, independent panels, bulk selection (all/photos/videos/both), click vs double-click, per-direction transfer preflight. Frontend tests for ordering, click behaviour and device-keyed selection. |
 | Transfers / History / Settings UI | Done | Progress, speed, ETA, pause/resume/cancel, history, cache and staging controls. |
 | English + Spanish | Done | All new strings in both languages. Spanish should get a native review before 1.0. |
 | CI workflow | Done | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build). |

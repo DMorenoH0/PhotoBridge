@@ -37,7 +37,7 @@ that copies **original files byte-for-byte** and keeps their metadata.
 | Android | Device/storage enumeration, folder browsing, downloads, uploads, folder creation and deletion through Windows Portable Devices. |
 | iPhone | Read-only `/DCIM` browsing and original downloads with metadata. iPhone is **never** a writable destination. |
 | Gallery | Virtualized thumbnails, device/type/year/search filters, fullscreen viewer, EXIF/GPS, video playback, preview cache. |
-| Compare | Two independent panels, larger library on the left, real manufacturer/model headers and photo/video counts, chronological order, independent scrolling, whole-library bulk selection, left→right and right→left transfers with preflight summary. |
+| Compare | Two independent panels, more photos on the left (videos tie-break), real manufacturer/model headers and photo/video counts, chronological order, independent scrolling, whole-library bulk selection, left→right and right→left transfers with preflight summary. |
 | Transfers | Concurrency, progress/speed/ETA, retries, pause/resume/cancel, history, crash recovery, duplicate detection, conflict policies, BLAKE3 verification. |
 | UI | Fluent-inspired layout, light/dark/system themes, English and Spanish, six sections. |
 | Privacy | No network calls for media, no analytics, no accounts. |
@@ -138,7 +138,7 @@ What is covered automatically:
 | Large library pagination (12,000 rows) | Rust, SQLite |
 | Scanner, Live Photo/AAE pairing, metadata, thumbnails | Rust |
 | Single-click vs double-click grid behaviour | Vitest + Testing Library |
-| Larger-library-on-the-left ordering | Vitest |
+| More-photos-on-the-left ordering | Vitest |
 | Whole-library bulk selection (per device and both) | Vitest |
 
 **Important:** automated tests use local folders and simulated backends. They

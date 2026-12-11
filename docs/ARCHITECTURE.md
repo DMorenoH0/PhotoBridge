@@ -208,7 +208,7 @@ copies, never on the device.
 
 The comparison gallery (`components/CompareView.tsx`) renders two `MediaGrid`
 instances. It keeps a selection keyed by device id, orders the panels so the
-larger library is on the left (`lib/compare.ts`), and opens a `TransferDialog`
+device with more photos is on the left (`lib/compare.ts`), and opens a `TransferDialog`
 pre-filled with the opposite device as destination. Each direction is a normal
 single-source transfer, so all capability checks and preflight summaries apply.
 

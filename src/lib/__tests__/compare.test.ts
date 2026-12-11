@@ -20,25 +20,24 @@ describe("comparison gallery ordering", () => {
     ).toBe(true);
   });
 
-  it("orders by total library size, with photos as the tie-breaker", () => {
-    // A phone with many videos has the larger library and moves left.
+  it("uses videos only as a tie-breaker", () => {
     expect(
       shouldSwapForLargerLibrary(
         { photos: 10, videos: 0 },
         { photos: 9, videos: 500 },
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       shouldSwapForLargerLibrary(
         { photos: 3, videos: 40 },
         { photos: 4, videos: 0 },
       ),
-    ).toBe(false);
-    // Equal totals: more photos wins.
+    ).toBe(true);
+    // Equal photo counts: more videos wins the tie.
     expect(
       shouldSwapForLargerLibrary(
-        { photos: 4, videos: 2 },
-        { photos: 5, videos: 1 },
+        { photos: 4, videos: 1 },
+        { photos: 4, videos: 5 },
       ),
     ).toBe(true);
   });

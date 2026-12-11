@@ -21,7 +21,7 @@ npm run build       # TypeScript type-check + production bundle
 | `devices::folder` | Traversal rejection, byte-for-byte round trip |
 | `devices::registry` | Deduplication, refresh, reconnect, read-only destination |
 | `transfer` | Copy + BLAKE3, skip/keep-both, multi-MB, disconnect, pause/resume, cancel, read-only destination |
-| frontend | Single-click vs double-click in the grid, larger-library ordering, whole-library bulk selection |
+| frontend | Single-click vs double-click in the grid, photo-count ordering, whole-library bulk selection |
 
 Automated tests never touch a phone. They use temporary folders, in-memory
 SQLite and fake backends. Passing them does **not** prove that a real USB
