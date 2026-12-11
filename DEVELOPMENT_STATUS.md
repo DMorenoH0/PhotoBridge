@@ -1,0 +1,148 @@
+# Development status
+
+Last updated: 2026-12-10
+Version: 0.1.0 (unreleased)
+
+This file is the honest, current state of the project. It separates what is
+implemented and tested from what is experimental or still pending. If a claim
+here conflicts with the README, this file wins.
+
+## Legend
+
+- **Done** — implemented and covered by automated tests.
+- **Experimental** — implemented and compiles, but not verified on physical
+  hardware or has known limits.
+- **Pending** — not implemented yet.
+
+## Feature status
+
+| Area | Status | Evidence / notes |
+| --- | --- | --- |
+| Tauri 2 + React 19 scaffold | Done | Dev and production builds succeed. |
+| Rust core, typed errors, logging, paths | Done | Unit tests for paths and utilities. |
+| SQLite index (schema v2) | Done | CRUD/facets/filters/transfer lifecycle tests; 12,000-row pagination test. |
+| Local folder backend | Done | Traversal rejection, byte-for-byte round trip, create-new semantics. |
+| Android / WPD backend | Experimental | Full backend (enumeration, storages, browse, download, upload, folders, delete) compiles. WPD manager enumeration ran with **0 devices attached**. No real USB transfer performed. |
+| iPhone / AFC backend | Experimental | Dynamic libimobiledevice loading, identity, `/DCIM` browse, block reads, BLAKE3, read-only enforcement. Runtime not installed and no iPhone attached during development. |
+| iPhone as destination | Done (by design) | Write/delete/create symbols are never resolved; the registry and planner reject read-only destinations; covered by simulated test. |
+| Unified registry | Done | Deduplication, refresh, reconnect, folder persistence, capability checks. |
+| Scanner | Done | Recursive, cancellable, Live Photo + AAE pairing, stale-row cleanup. |
+| Metadata | Done | `nom-exif` extraction, GPS, dates, dimensions fallback, notes on failure. |
+| Thumbnails | Done | Device thumbnail → WIC/Shell → Rust decoder; bounded concurrency; size-bounded cache with oldest-first eviction; e2e cache tests. |
+| Transfer engine | Done (folders) / Experimental (devices) | Plan, conflicts, staging, BLAKE3, read-back, retries, pause/resume/cancel, crash recovery. Folder path fully tested; WPD/AFC path not hardware-tested. |
+| Duplicate + conflict policies | Done | Skip, keep both, replace with explicit confirmation; hash-aware duplicate detection. |
+| Gallery + viewer | Done | Virtualized grid, filters, previews, video playback, metadata, GPS link. |
+| Two-device comparison gallery | Done | Larger library left, independent panels, bulk selection (all/photos/videos/both), click vs double-click, per-direction transfer preflight. Frontend tests for ordering and click behaviour. |
+| Transfers / History / Settings UI | Done | Progress, speed, ETA, pause/resume/cancel, history, cache and staging controls. |
+| English + Spanish | Done | All new strings in both languages. Spanish should get a native review before 1.0. |
+| CI workflow | Done | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build). |
+| Release workflow | Done | `.github/workflows/release.yml` builds the NSIS installer, writes a SHA-256 file and publishes a GitHub release. |
+| Installer | See below | Built locally in this environment; see “Local build artifacts”. |
+| Physical Android verification | **Pending** | Requires a real phone. Checklist in `tests/physical-checklist.md`. |
+| Physical iPhone verification | **Pending** | Requires Apple Mobile Device Service, libimobiledevice and a phone. |
+| Public GitHub publication | **Pending** | No `gh` session or token in this environment. See “Publishing”. |
+| Code signing | Pending | Installer is unsigned unless a certificate is configured. Verify SHA-256. |
+
+## Checks run in this environment
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --check` | Pass |
+| `cargo check --all-targets` | Pass |
+| `cargo clippy --all-targets -- -D warnings` | Pass, 0 warnings |
+| `cargo test` | 39 Rust tests pass |
+| `npm test` | 6 frontend tests pass (2 files) |
+| `npm run build` | Pass (`tsc --noEmit` + Vite) |
+| `npm run tauri build` | Pass: NSIS installer produced (2,534,772 bytes) |
+
+Environment used: Windows 11, Rust 1.100.1 (MSVC), Visual Studio 2022 Build
+Tools, WebView2 158, Node 24, npm 11, no phone attached, no libimobiledevice
+installed.
+
+## Audit notes
+
+- **Unsafe code**: all libimobiledevice/AFC FFI and dynamic loading is isolated
+  in `devices/ios/ffi.rs`. WPD COM, Shell/WIC thumbnails and disk-space queries
+  use localized `unsafe` blocks around `windows` crate calls; HRESULTs are
+  checked, returned pointers validated and handles freed once.
+- **Native resources**: AFC sessions free the AFC client and device handle in
+  `Drop`; WPD/COM interfaces are released by the `windows` crate. Each device
+  has one serialized worker thread, so COM apartment rules are respected.
+- **Concurrency**: the transfer engine uses a bounded semaphore, per-job
+  cancellation tokens and a `jobs` map guarded by `parking_lot`. Scan tokens
+  are per device. Thumbnail generation deduplicates in-flight work and limits
+  concurrency.
+- **SQLite**: every statement is parameterized, schema version is checked on
+  open and all errors become `AppError { code: "database" }`.
+- **Temporary files**: staging names combine a per-item id with a sanitized
+  file name, are removed after each item (success or failure) and never
+  overwrite an original. Local writes use create-new semantics.
+- **Frontend**: no fake data; all counters come from SQLite queries. No
+  network calls beyond the local WebView/dev server.
+- No duplicated device abstractions: the UI consumes `commands.rs` and the
+  registry; backends are the only code that talks to WPD/AFC/disk.
+
+## Local build artifacts
+
+The release build produces:
+
+```
+src-tauri\target\release\photobridge.exe
+src-tauri\target\release\bundle\nsis\PhotoBridge_0.1.0_x64-setup.exe
+```
+
+Installer SHA-256 (locally built on 2026-12-11):
+
+```
+2f7b99f32770b664cc1e925597c96d968bffb1fbc590df71230a55a50514c979  PhotoBridge_0.1.0_x64-setup.exe
+```
+
+Because the artifact is produced locally (not published), it is **not** a
+signed or officially distributed release yet.
+
+## Simulated vs physical
+
+| Claim | Verified in this environment? |
+| --- | --- |
+| Folder → folder copy is byte-exact and BLAKE3-verified | Yes, automated |
+| Multi-MB copy, pause/resume, cancel | Yes, automated (simulated backend for pause/cancel) |
+| USB disconnect surfaces as “needs attention”, never success | Yes, simulated backend |
+| iPhone cannot be a destination | Yes, simulated + code-level (symbols not loaded) |
+| Android device browse/upload works on a real phone | **No** |
+| iPhone device browse/download works on a real phone | **No** |
+| Real USB reconnect after unplug | **No** (registry behavior is tested with fakes) |
+
+`AppInfo.hardware_verified` is hard-coded to `false` and must only be changed
+after the physical checklist is completed and documented.
+
+## Publishing
+
+The intended repository is `https://github.com/DMorenoH0/PhotoBridge`. The
+GitHub user exists (checked via the public API), but the repository has not
+been created and nothing has been pushed because this environment has no
+authenticated `gh` session or token.
+
+To publish:
+
+```powershell
+cd C:\Users\david\Downloads\Photobridge
+gh auth login
+git init
+git add .
+git commit -m "Initial PhotoBridge implementation"
+gh repo create DMorenoH0/PhotoBridge --public --source=. --remote=origin --push
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The tag triggers the release workflow, which builds the installer and attaches
+it with its `.sha256`.
+
+## Known gaps and next steps
+
+1. Complete the physical Android and iPhone checklist on real hardware and
+   record results here.
+2. Native review of the Spanish translation.
+3. Validate large AFC reads and WPD write/delete on several vendors.
+4. Add code signing for the installer if a certificate becomes available.
+5. Publish the repository and tag the first release.
