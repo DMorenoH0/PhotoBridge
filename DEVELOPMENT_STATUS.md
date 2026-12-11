@@ -127,16 +127,14 @@ To publish:
 ```powershell
 cd C:\Users\david\Downloads\Photobridge
 gh auth login
-git init
-git add .
-git commit -m "Initial PhotoBridge implementation"
-gh repo create DMorenoH0/PhotoBridge --public --source=. --remote=origin --push
-git tag v0.1.0
+gh repo create DMorenoH0/PhotoBridge --public --source=. --push
 git push origin v0.1.0
 ```
 
-The tag triggers the release workflow, which builds the installer and attaches
-it with its `.sha256`.
+The repository already contains the full commit history and a local `v0.1.0`
+tag (see `git log --oneline` and `git tag`). Pushing the tag triggers the
+release workflow, which builds the installer and attaches it with its
+`.sha256`.
 
 ## Known gaps and next steps
 
