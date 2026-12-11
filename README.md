@@ -166,6 +166,7 @@ tests/              test strategy and physical-device checklist
 - [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)
 - [`docs/METADATA.md`](docs/METADATA.md)
 - [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)
+- [`docs/PUBLISHING.md`](docs/PUBLISHING.md)
 - [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md)
 
 ## Privacy

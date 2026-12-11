@@ -35,8 +35,8 @@ here conflicts with the README, this file wins.
 | Two-device comparison gallery | Done | More photos left, independent panels, bulk selection (all/photos/videos/both), click vs double-click, per-direction transfer preflight. Frontend tests for ordering, click behaviour and device-keyed selection. |
 | Transfers / History / Settings UI | Done | Progress, speed, ETA, pause/resume/cancel, history, cache and staging controls. |
 | English + Spanish | Done | All new strings in both languages. Spanish should get a native review before 1.0. |
-| CI workflow | Done | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build). |
-| Release workflow | Done | `.github/workflows/release.yml` builds the NSIS installer, writes a SHA-256 file and publishes a GitHub release. |
+| CI workflow | Prepared | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build). Not executed on GitHub yet because the repository is not published. |
+| Release workflow | Prepared | `.github/workflows/release.yml` builds the NSIS installer, writes a SHA-256 file and publishes a GitHub release. Not executed on GitHub yet. |
 | Installer | See below | Built locally in this environment; see “Local build artifacts”. |
 | Physical Android verification | **Pending** | Requires a real phone. Checklist in `tests/physical-checklist.md`. |
 | Physical iPhone verification | **Pending** | Requires Apple Mobile Device Service, libimobiledevice and a phone. |
@@ -53,7 +53,8 @@ here conflicts with the README, this file wins.
 | `cargo test` | 40 Rust tests pass |
 | `npm test` | 11 frontend tests pass (3 files) |
 | `npm run build` | Pass (`tsc --noEmit` + Vite) |
-| `npm run tauri build` | Pass: NSIS installer produced (2,534,772 bytes) |
+| `npm run tauri build` | Pass: NSIS installer produced (2,535,422 bytes) |
+| Smoke test | Release `photobridge.exe` launched, stayed running, created the SQLite database and log with no startup errors (window not visually inspected) |
 
 Environment used: Windows 11, Rust 1.100.1 (MSVC), Visual Studio 2022 Build
 Tools, WebView2 158, Node 24, npm 11, no phone attached, no libimobiledevice
@@ -94,7 +95,7 @@ src-tauri\target\release\bundle\nsis\PhotoBridge_0.1.0_x64-setup.exe
 Installer SHA-256 (locally built on 2026-12-11):
 
 ```
-2f7b99f32770b664cc1e925597c96d968bffb1fbc590df71230a55a50514c979  PhotoBridge_0.1.0_x64-setup.exe
+552d0d0ad575db13d4ea45f02f1fcae99679e59cde236946d281f06a7e116b56  PhotoBridge_0.1.0_x64-setup.exe
 ```
 
 Because the artifact is produced locally (not published), it is **not** a
@@ -134,7 +135,8 @@ git push origin v0.1.0
 The repository already contains the full commit history and a local `v0.1.0`
 tag (see `git log --oneline` and `git tag`). Pushing the tag triggers the
 release workflow, which builds the installer and attaches it with its
-`.sha256`.
+`.sha256`. See [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for verification and
+recovery steps.
 
 ## Known gaps and next steps
 
