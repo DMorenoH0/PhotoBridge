@@ -139,6 +139,7 @@ What is covered automatically:
 | Scanner, Live Photo/AAE pairing, metadata, thumbnails | Rust |
 | Single-click vs double-click grid behaviour | Vitest + Testing Library |
 | Larger-library-on-the-left ordering | Vitest |
+| Whole-library bulk selection (per device and both) | Vitest |
 
 **Important:** automated tests use local folders and simulated backends. They
 do **not** prove that a physical Android or iPhone transfer works. Physical

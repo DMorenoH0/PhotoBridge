@@ -26,6 +26,11 @@ import MediaGrid from "../components/MediaGrid";
 import Viewer from "../components/Viewer";
 import TransferDialog from "../components/TransferDialog";
 import { shouldSwapForLargerLibrary } from "../lib/compare";
+import {
+  mergeDeviceSelections,
+  selectedValues,
+  toggleInSelection,
+} from "../lib/selection";
 
 const PAGE_SIZE = 200;
 const BULK_PAGE = 1000;
@@ -110,12 +115,10 @@ export default function CompareView({ t, devices, settings, onToast }: Props) {
   );
 
   const toggle = (deviceId: string, item: MediaItem) => {
-    setSelections((prev) => {
-      const current = { ...(prev[deviceId] ?? {}) };
-      if (current[item.id]) delete current[item.id];
-      else current[item.id] = item;
-      return { ...prev, [deviceId]: current };
-    });
+    setSelections((prev) => ({
+      ...prev,
+      [deviceId]: toggleInSelection(prev[deviceId] ?? {}, item),
+    }));
   };
 
   const clearDevice = (deviceId: string) =>
@@ -154,10 +157,9 @@ export default function CompareView({ t, devices, settings, onToast }: Props) {
       setBulkBusy(key);
       try {
         const items = await fetchAll(device.id, mode);
-        setSelections((prev) => ({
-          ...prev,
-          [device.id]: Object.fromEntries(items.map((item) => [item.id, item])),
-        }));
+        setSelections((prev) =>
+          mergeDeviceSelections(prev, [{ deviceId: device.id, items }]),
+        );
         onToast(
           "good",
           device.name,
@@ -180,15 +182,12 @@ export default function CompareView({ t, devices, settings, onToast }: Props) {
         fetchAll(leftDevice.id, "all"),
         fetchAll(rightDevice.id, "all"),
       ]);
-      setSelections((prev) => ({
-        ...prev,
-        [leftDevice.id]: Object.fromEntries(
-          leftItems.map((item) => [item.id, item]),
-        ),
-        [rightDevice.id]: Object.fromEntries(
-          rightItems.map((item) => [item.id, item]),
-        ),
-      }));
+      setSelections((prev) =>
+        mergeDeviceSelections(prev, [
+          { deviceId: leftDevice.id, items: leftItems },
+          { deviceId: rightDevice.id, items: rightItems },
+        ]),
+      );
       onToast(
         "good",
         t("gallery.compareBoth"),
@@ -202,7 +201,7 @@ export default function CompareView({ t, devices, settings, onToast }: Props) {
   }, [fetchAll, leftDevice, onToast, rightDevice, t]);
 
   const openSend = (source: DeviceInfo, dest: DeviceInfo) => {
-    const selected = Object.values(selections[source.id] ?? {});
+    const selected = selectedValues(selections[source.id]);
     if (selected.length === 0) {
       onToast("warn", t("error.noSelection"));
       return;
