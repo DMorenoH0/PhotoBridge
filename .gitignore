@@ -1,0 +1,41 @@
+# Frontend
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/gen/android/
+src-tauri/gen/apple/
+
+# Build and release artifacts
+*.exe
+*.msi
+*.nsis.zip
+*.sha256
+release-notes.md
+
+# Local app data and logs
+*.db
+*.db-journal
+*.db-wal
+logs/
+staging/
+thumbnails/
+previews/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment and secrets
+.env
+.env.*
+!.env.example

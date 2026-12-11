@@ -1,0 +1,16 @@
+# Normalize text files to LF so the repository stays consistent across editors.
+* text=auto eol=lf
+
+# Windows scripts use CRLF so they run in Windows PowerShell without trouble.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.exe binary
+*.dll binary
