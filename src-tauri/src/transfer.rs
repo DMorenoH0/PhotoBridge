@@ -885,20 +885,28 @@ fn flatten_items(
     include_companions: bool,
     out: &mut Vec<PlannedInput>,
 ) {
+    // Bulk selections can contain both a Live Photo still and its companion
+    // video (and the companion may also be attached to the still). Plan every
+    // object id at most once so the same source object is never uploaded twice.
+    let mut seen = std::collections::HashSet::new();
     for item in items {
-        out.push(PlannedInput {
-            item: TransferItemInput {
-                companions: Vec::new(),
-                ..item.clone()
-            },
-            depth: 0,
-        });
+        if seen.insert(item.object_id.clone()) {
+            out.push(PlannedInput {
+                item: TransferItemInput {
+                    companions: Vec::new(),
+                    ..item.clone()
+                },
+                depth: 0,
+            });
+        }
         if include_companions {
             for companion in &item.companions {
-                out.push(PlannedInput {
-                    item: companion.clone(),
-                    depth: 1,
-                });
+                if seen.insert(companion.object_id.clone()) {
+                    out.push(PlannedInput {
+                        item: companion.clone(),
+                        depth: 1,
+                    });
+                }
             }
         }
     }
@@ -1392,5 +1400,34 @@ mod tests {
             std::fs::read(harness.dir.join("dst/BIG.MOV")).unwrap(),
             payload
         );
+    }
+
+    #[test]
+    fn flatten_items_plans_each_object_once() {
+        let companion = TransferItemInput {
+            object_id: "MOV_1".into(),
+            name: Some("IMG_1.MOV".into()),
+            size: Some(20),
+            media_type: Some(MediaType::Video),
+            taken_at: None,
+            companions: Vec::new(),
+        };
+        let photo = TransferItemInput {
+            object_id: "PHOTO_1".into(),
+            name: Some("IMG_1.HEIC".into()),
+            size: Some(10),
+            media_type: Some(MediaType::LivePhoto),
+            taken_at: None,
+            companions: vec![companion.clone()],
+        };
+        // The video is both the explicit top-level selection and the still's
+        // companion: it must still be planned exactly once.
+        let mut out = Vec::new();
+        flatten_items(&[photo, companion], true, &mut out);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].item.object_id, "PHOTO_1");
+        assert_eq!(out[1].item.object_id, "MOV_1");
+        assert_eq!(out[0].depth, 0);
+        assert_eq!(out[1].depth, 1);
     }
 }

@@ -50,7 +50,7 @@ here conflicts with the README, this file wins.
 | `cargo fmt --check` | Pass |
 | `cargo check --all-targets` | Pass |
 | `cargo clippy --all-targets -- -D warnings` | Pass, 0 warnings |
-| `cargo test` | 39 Rust tests pass |
+| `cargo test` | 40 Rust tests pass |
 | `npm test` | 11 frontend tests pass (3 files) |
 | `npm run build` | Pass (`tsc --noEmit` + Vite) |
 | `npm run tauri build` | Pass: NSIS installer produced (2,534,772 bytes) |

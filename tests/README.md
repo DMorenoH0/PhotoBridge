@@ -20,7 +20,7 @@ npm run build       # TypeScript type-check + production bundle
 | `thumbnails` | Cached JPEG generation, unsupported input, size-bounded eviction |
 | `devices::folder` | Traversal rejection, byte-for-byte round trip |
 | `devices::registry` | Deduplication, refresh, reconnect, read-only destination |
-| `transfer` | Copy + BLAKE3, skip/keep-both, multi-MB, disconnect, pause/resume, cancel, read-only destination |
+| `transfer` | Copy + BLAKE3, skip/keep-both, multi-MB, disconnect, pause/resume, cancel, read-only destination, companion deduplication |
 | frontend | Single-click vs double-click in the grid, photo-count ordering, whole-library bulk selection |
 
 Automated tests never touch a phone. They use temporary folders, in-memory

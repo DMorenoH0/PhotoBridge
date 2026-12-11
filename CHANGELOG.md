@@ -24,6 +24,8 @@ All notable changes to PhotoBridge are documented here. The format follows
   (skip / keep both / replace with explicit consent), staging copies, BLAKE3
   source and destination hashes, optional read-back verification, retries for
   transient transport errors, pause, cancel, resume and crash recovery.
+  Live Photo/AAE companions are planned once per object even when a bulk
+  selection also contains the companion explicitly.
 - Gallery: virtualized thumbnail grid, filters by device/type/year/search,
   fullscreen viewer with metadata, GPS map link, video playback and preview
   caching.
