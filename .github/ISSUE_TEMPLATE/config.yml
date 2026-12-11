@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting guide
+    url: https://github.com/DMorenoH0/PhotoBridge/blob/main/docs/TROUBLESHOOTING.md
+    about: Check device detection, codecs and transfer problems first.
+  - name: Security report
+    url: https://github.com/DMorenoH0/PhotoBridge/security/policy
+    about: Please report vulnerabilities privately, not as a public issue.

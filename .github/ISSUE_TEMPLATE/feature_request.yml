@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest an improvement that fits the project's scope
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PhotoBridge is free, local and offline. Requests for cloud sync,
+        accounts, telemetry, paid services or writing into the iPhone Photos
+        library are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Devices / backends
+        - Gallery / viewer
+        - Comparison gallery
+        - Transfers
+        - Metadata
+        - UI / accessibility
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This feature keeps the app free, local and offline.
+          required: true
+        - label: This feature does not require writing into an iPhone Photos library.
+          required: true

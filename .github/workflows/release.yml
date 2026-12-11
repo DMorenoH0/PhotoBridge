@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish (for example v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish Windows installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build installer
+        run: npm run tauri build
+
+      - name: Hash installer
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" |
+            Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer was not produced" }
+          $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLower()
+          "$hash *$($installer.Name)" |
+            Out-File -Encoding ascii "${env:INSTALLER}.sha256"
+          "INSTALLER=$($installer.FullName)" >> $env:GITHUB_ENV
+          "INSTALLER_NAME=$($installer.Name)" >> $env:GITHUB_ENV
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $notesFile = "release-notes.md"
+          if (Test-Path "CHANGELOG.md") {
+            @"
+## PhotoBridge $env:TAG
+
+Windows 10/11 x64 installer. Verify the download with the attached SHA-256 file.
+See the changelog and documentation in the repository for details.
+"@ | Out-File -Encoding utf8 $notesFile
+          }
+          if (gh release view $env:TAG 2>$null) {
+            gh release upload $env:TAG "$env:INSTALLER" "${env:INSTALLER}.sha256" --clobber
+          } else {
+            gh release create $env:TAG "$env:INSTALLER" "${env:INSTALLER}.sha256" `
+              --title "PhotoBridge $env:TAG" --notes-file $notesFile
+          }

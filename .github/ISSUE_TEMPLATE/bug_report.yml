@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a problem with PhotoBridge
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. Please check `docs/TROUBLESHOOTING.md` and search
+        existing issues first. Do not attach files that contain private photos.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear description of the problem and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Connect ...
+        2. Select ...
+        3. Click ...
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: PhotoBridge version
+      placeholder: "0.1.0 (Home → About)"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2 (build 22631)"
+    validations:
+      required: true
+  - type: dropdown
+    id: device-kind
+    attributes:
+      label: Device involved
+      options:
+        - Local folder only
+        - Android phone
+        - iPhone
+        - Two devices / comparison gallery
+        - Not device-specific
+    validations:
+      required: true
+  - type: input
+    id: device-model
+    attributes:
+      label: Device manufacturer and model
+      placeholder: "Samsung Galaxy S22 / iPhone 13"
+  - type: input
+    id: libimobiledevice
+    attributes:
+      label: libimobiledevice version (iPhone only)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: Copy the relevant lines from the log file. Redact personal file names if you prefer.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and the troubleshooting guide.
+          required: true
+        - label: This report contains no private photos or personal data I want to keep private.
+          required: true
