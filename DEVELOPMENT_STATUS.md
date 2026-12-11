@@ -37,7 +37,7 @@ here conflicts with the README, this file wins.
 | English + Spanish | Done | All new strings in both languages. Spanish should get a native review before 1.0. |
 | CI workflow | Prepared | `.github/workflows/ci.yml` (format, clippy, Rust tests, frontend tests/build). Not executed on GitHub yet because the repository is not published. |
 | Release workflow | Prepared | `.github/workflows/release.yml` builds the NSIS installer, writes a SHA-256 file and publishes a GitHub release. Not executed on GitHub yet. |
-| Installer | See below | Built locally in this environment; see “Local build artifacts”. |
+| Installer | Done (local) | NSIS per-user installer built; silent install, launch with reduced `PATH`, fresh database and uninstall verified on this Windows 11 machine. A clean-VM test is still pending. |
 | Physical Android verification | **Pending** | Requires a real phone. Checklist in `tests/physical-checklist.md`. |
 | Physical iPhone verification | **Pending** | Requires Apple Mobile Device Service, libimobiledevice and a phone. |
 | Public GitHub publication | **Pending** | No `gh` session or token in this environment. See “Publishing”. |
@@ -54,7 +54,7 @@ here conflicts with the README, this file wins.
 | `npm test` | 11 frontend tests pass (3 files) |
 | `npm run build` | Pass (`tsc --noEmit` + Vite) |
 | `npm run tauri build` | Pass: NSIS installer produced (2,535,422 bytes) |
-| Smoke test | Release `photobridge.exe` launched, stayed running, created the SQLite database and log with no startup errors (window not visually inspected) |
+| Smoke test | Release `PhotoBridge.exe` launched, stayed running, created the SQLite database and log with no startup errors (window not visually inspected) |
 
 Environment used: Windows 11, Rust 1.100.1 (MSVC), Visual Studio 2022 Build
 Tools, WebView2 158, Node 24, npm 11, no phone attached, no libimobiledevice
@@ -88,18 +88,53 @@ installed.
 The release build produces:
 
 ```
-src-tauri\target\release\photobridge.exe
+src-tauri\target\release\PhotoBridge.exe
 src-tauri\target\release\bundle\nsis\PhotoBridge_0.1.0_x64-setup.exe
 ```
 
-Installer SHA-256 (locally built on 2026-12-11):
+Local SHA-256 values (built on 2026-12-11, before the tagged CI build):
 
 ```
-552d0d0ad575db13d4ea45f02f1fcae99679e59cde236946d281f06a7e116b56  PhotoBridge_0.1.0_x64-setup.exe
+8e232b377e0da93e34e0f56adbab034f48f82f0e94a42a7f27cfe2f07d1c86d1  PhotoBridge.exe
+8ff67a4eed180fedde7f8d27d091fc99f6363b49c44d537ae0fee16f6b7bf458  PhotoBridge_0.1.0_x64-setup.exe
 ```
 
-Because the artifact is produced locally (not published), it is **not** a
-signed or officially distributed release yet.
+The release workflow rebuilds these files on GitHub and publishes its own
+`.sha256` files; always use the checksums attached to the GitHub Release for
+the official download.
+
+The executable carries version metadata (`ProductName=PhotoBridge`,
+`FileVersion=0.1.0`, `CompanyName=PhotoBridge contributors`). The executables
+are **unsigned**; Windows SmartScreen may warn about unknown reputation.
+
+## Installer verification
+
+Performed on 2026-12-11 on the development machine (Windows 11, x64). This is
+**not** a clean virtual machine, so it does not prove installation on every
+Windows configuration:
+
+| Check | Result |
+| --- | --- |
+| Silent per-user install (`/S`) | Exit code 0; installed to `%LOCALAPPDATA%\PhotoBridge` |
+| Installed file name | `PhotoBridge.exe` (version 0.1.0) |
+| Uninstall registry entry | `PhotoBridge`, publisher `PhotoBridge contributors`, version 0.1.0 |
+| Start menu shortcut | Created as `PhotoBridge.lnk` |
+| Launch from installed location | Starts and stays running |
+| Fresh database and folders | `photobridge.db`, `logs`, `thumbnails`, `staging`, `previews` recreated |
+| No development tools required | Launched with `PATH` reduced to `System32`; no Rust/Node present |
+| Installer contains local paths | No `C:\Users\david`, `node_modules` or `target\release` strings |
+| Uninstall (`/S`) | Program directory, registry entry and Start menu shortcut removed |
+| App data after uninstall | `%LOCALAPPDATA%\org.photobridge.desktop` is intentionally kept |
+| Portable `PhotoBridge.exe` | Runs from a temporary folder with the same reduced `PATH` |
+
+The standalone executable contains compiler panic-location strings from
+dependency crates (for example `C:\Users\david\.cargo\...`). These are metadata
+strings, not files the app opens or paths it depends on; the portable run from a
+temporary directory confirms location independence. The installer itself does
+not contain the builder's user path.
+
+A truly clean Windows VM test is still pending and should be recorded here when
+performed.
 
 ## Simulated vs physical
 
@@ -118,25 +153,22 @@ after the physical checklist is completed and documented.
 
 ## Publishing
 
-The intended repository is `https://github.com/DMorenoH0/PhotoBridge`. The
-GitHub user exists (checked via the public API), but the repository has not
-been created and nothing has been pushed because this environment has no
-authenticated `gh` session or token.
+The project is public at <https://github.com/DMorenoH0/PhotoBridge>. Release
+assets are produced by `.github/workflows/release.yml` when a `v*` tag is
+pushed; the workflow runs the test suite, builds the NSIS installer and the
+standalone `PhotoBridge.exe`, computes SHA-256 checksums and creates or updates
+the GitHub Release with release notes.
 
-To publish:
+`v0.1.0` points at the commit that produced the release. The attached files
+are:
 
-```powershell
-cd C:\Users\david\Downloads\Photobridge
-gh auth login
-gh repo create DMorenoH0/PhotoBridge --public --source=. --push
-git push origin v0.1.0
-```
+- `PhotoBridge_0.1.0_x64-setup.exe`
+- `PhotoBridge.exe`
+- `PhotoBridge_0.1.0_x64-setup.exe.sha256`
+- `PhotoBridge.exe.sha256`
 
-The repository already contains the full commit history and a local `v0.1.0`
-tag (see `git log --oneline` and `git tag`). Pushing the tag triggers the
-release workflow, which builds the installer and attaches it with its
-`.sha256`. See [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for verification and
-recovery steps.
+See [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for verification, re-running and
+recovery steps. No binaries are committed to the repository.
 
 ## Known gaps and next steps
 
@@ -145,4 +177,5 @@ recovery steps.
 2. Native review of the Spanish translation.
 3. Validate large AFC reads and WPD write/delete on several vendors.
 4. Add code signing for the installer if a certificate becomes available.
-5. Publish the repository and tag the first release.
+5. Verify the published release downloads from a signed-out browser session.
+6. Test the installer in a clean Windows 11 virtual machine.

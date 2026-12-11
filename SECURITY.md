@@ -55,7 +55,10 @@ a fix before public disclosure.
   could return unexpected metadata, names or sizes. File names are sanitized,
   paths are validated and copies are verified, but no formal threat model has
   been published yet.
-- The NSIS installer is per-user and unsigned unless a code-signing certificate
-  is configured by the maintainer. Verify the published SHA-256 checksum.
+- The NSIS installer and the standalone executable are unsigned unless a
+  code-signing certificate is configured by the maintainer. Windows SmartScreen
+  may therefore warn about an unknown publisher or missing reputation. This is
+  expected and documented; do not disable SmartScreen or Windows Defender.
+  Verify the published SHA-256 checksum before running the file.
 - Third-party DLLs (libimobiledevice and its dependencies) are not bundled and
   are the user's responsibility; install them from a trusted source.

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   release:
-    name: Build and publish Windows installer
+    name: Build, verify and publish Windows release
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -31,6 +31,8 @@ jobs:
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - name: Cache Rust
         uses: Swatinem/rust-cache@v2
@@ -40,39 +42,131 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build installer
+      - name: Frontend tests
+        run: npm test
+
+      - name: Frontend build
+        run: npm run build
+
+      - name: Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Rust lints
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Build release and NSIS installer
         run: npm run tauri build
 
-      - name: Hash installer
+      - name: Stage executables and checksums
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" |
             Select-Object -First 1
           if (-not $installer) { throw "NSIS installer was not produced" }
-          $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLower()
-          "$hash *$($installer.Name)" |
-            Out-File -Encoding ascii "${env:INSTALLER}.sha256"
-          "INSTALLER=$($installer.FullName)" >> $env:GITHUB_ENV
-          "INSTALLER_NAME=$($installer.Name)" >> $env:GITHUB_ENV
+          $appExe = Get-Item "src-tauri/target/release/PhotoBridge.exe" -ErrorAction SilentlyContinue
+          if (-not $appExe) {
+            $appExe = Get-Item "src-tauri/target/release/photobridge.exe" -ErrorAction SilentlyContinue
+          }
+          if (-not $appExe) { throw "Release executable was not produced" }
 
-      - name: Create GitHub release
+          $stage = "release-assets"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage | Out-Null
+
+          Copy-Item $installer.FullName (Join-Path $stage $installer.Name)
+          Copy-Item $appExe.FullName (Join-Path $stage "PhotoBridge.exe")
+
+          foreach ($file in Get-ChildItem $stage -File) {
+            $hash = (Get-FileHash -Algorithm SHA256 $file.FullName).Hash.ToLower()
+            "$hash *$($file.Name)" |
+              Out-File -Encoding ascii "$($file.FullName).sha256"
+          }
+
+          "STAGE=$((Resolve-Path $stage).Path)" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          "INSTALLER_NAME=$($installer.Name)" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          "APP_EXE_NAME=PhotoBridge.exe" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+
+      - name: Build release notes
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:TAG.TrimStart("v")
+          $changelog = ""
+          if (Test-Path "CHANGELOG.md") {
+            $text = Get-Content "CHANGELOG.md" -Raw
+            $pattern = "(?ms)^## \[$([regex]::Escape($version))\].*?(?=^## \[|\z)"
+            $match = [regex]::Match($text, $pattern)
+            if ($match.Success) { $changelog = $match.Value.Trim() }
+          }
+          if (-not $changelog) {
+            $changelog = "See CHANGELOG.md in the repository for the changes in this release."
+          }
+
+          $lines = @(
+            "## PhotoBridge $env:TAG",
+            "",
+            "Windows 10/11 x64 release. Everything stays local: no cloud, no accounts, no telemetry.",
+            "",
+            "### Downloads",
+            "",
+            "- ``$($env:INSTALLER_NAME)`` - per-user installer (recommended).",
+            "- ``$($env:APP_EXE_NAME)`` - portable executable; WebView2 is still required.",
+            "- ``*.sha256`` - SHA-256 checksums for both executables.",
+            "",
+            "### Verification",
+            "",
+            "``````",
+            "Get-FileHash -Algorithm SHA256 .\$($env:INSTALLER_NAME)",
+            "Get-Content .\$($env:INSTALLER_NAME).sha256",
+            "``````",
+            "",
+            "The hashes must match. The executables are not code-signed, so Windows SmartScreen may",
+            "show a warning based on reputation; verify the published SHA-256 before running.",
+            "",
+            "### Status",
+            "",
+            "Android/MTP and iPhone/AFC support is implemented but has not yet been verified on",
+            "physical devices in the development environment. Local folder transfers are covered by",
+            "automated tests. See DEVELOPMENT_STATUS.md for the honest compatibility matrix.",
+            "",
+            $changelog
+          )
+          $lines | Out-File -Encoding utf8 "release-notes.md"
+          Get-Content "release-notes.md"
+
+      - name: Publish GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          $notesFile = "release-notes.md"
-          if (Test-Path "CHANGELOG.md") {
-            @"
-## PhotoBridge $env:TAG
+          $ErrorActionPreference = "Stop"
+          $assets = Get-ChildItem $env:STAGE -File | ForEach-Object { $_.FullName }
+          if (-not $assets) { throw "No release assets were staged" }
 
-Windows 10/11 x64 installer. Verify the download with the attached SHA-256 file.
-See the changelog and documentation in the repository for details.
-"@ | Out-File -Encoding utf8 $notesFile
-          }
-          if (gh release view $env:TAG 2>$null) {
-            gh release upload $env:TAG "$env:INSTALLER" "${env:INSTALLER}.sha256" --clobber
+          $exists = $false
+          gh release view $env:TAG 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          if ($exists) {
+            gh release upload $env:TAG @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
+            gh release edit $env:TAG --title "PhotoBridge $env:TAG" --notes-file "release-notes.md"
+            if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
           } else {
-            gh release create $env:TAG "$env:INSTALLER" "${env:INSTALLER}.sha256" `
-              --title "PhotoBridge $env:TAG" --notes-file $notesFile
+            gh release create $env:TAG @assets `
+              --title "PhotoBridge $env:TAG" `
+              --notes-file "release-notes.md"
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
           }
+
+          gh release view $env:TAG

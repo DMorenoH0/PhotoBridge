@@ -51,7 +51,7 @@ npm run tauri build  # release binary + NSIS installer
 Artifacts:
 
 ```
-src-tauri\target\release\photobridge.exe
+src-tauri\target\release\PhotoBridge.exe
 src-tauri\target\release\bundle\nsis\PhotoBridge_<version>_x64-setup.exe
 ```
 
